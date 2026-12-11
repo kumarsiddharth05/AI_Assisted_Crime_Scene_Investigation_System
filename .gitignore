@@ -1,0 +1,98 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local utility scripts and executables
+Misc/
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Testing & Coverage
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+nosetests.xml
+coverage.xml
+htmlcov/
+.hypothesis/
+
+# Runtime analysis runs & reports (preserve directory structure via .gitkeep)
+runs/*
+!runs/.gitkeep
+reports/*
+!reports/.gitkeep
+
+# IDEs & Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*.sublime-workspace
+*.sublime-project
+
+# Module 2/3 weights, caches, datasets, and experimental/evaluation artifacts (by directory)
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+*.bin
+*.npz
+*.npy
+*.zip
+*.tar.gz
+*.tgz
+.ultralytics/
+huggingface/
+checkpoints/
+data/models/evaluation/
+data/models/models/
+data/eval_cases/
+Mock_Crime_Scene_Photos/
+previews/
+masks/
+inference/
+,
+
+# Type-checker & linter caches
+.mypy_cache/
+.ruff_cache/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini

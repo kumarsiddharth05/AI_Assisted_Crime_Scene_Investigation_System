@@ -1,0 +1,13 @@
+{
+  "clean": false,
+  "tier_a_expected": [],
+  "tier_b_expected": [
+    {
+      "type": "timeline_contradiction",
+      "about_refs": [
+        "timeline.T1",
+        "timeline.T2"
+      ]
+    }
+  ]
+}

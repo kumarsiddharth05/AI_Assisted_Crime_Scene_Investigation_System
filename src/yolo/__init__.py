@@ -1,0 +1,205 @@
+"""Module 2 (YOLO): Candidate Detection, Investigator Review & Evidence Management."""
+
+from __future__ import annotations
+
+from src.yolo.__main__ import ActionResult, YoloCLI
+from src.yolo.detector import (
+    DetectorBackend,
+    DetectorConfig,
+    DetectorOutput,
+    ModelProvenance,
+    RawPrediction,
+    StubDetectorBackend,
+    UltralyticsYOLOBackend,
+)
+from src.yolo.exceptions import (
+    DetectorDependencyError,
+    DetectorError,
+    ExportValidationError,
+    IntegrityError,
+    InvalidPhotoError,
+    InvalidTransitionError,
+    RecordNotFoundError,
+    StorageError,
+    YoloModuleError,
+)
+from src.yolo.exporter import (
+    ExportResult,
+    export_case_context,
+    export_yolo_sections,
+)
+from src.yolo.models import (
+    DetectionCandidate,
+    DetectionRun,
+    EvidenceEvent,
+    EvidenceRecord,
+    PhotoRecord,
+    ReviewEvent,
+)
+from src.yolo.postprocess import (
+    ExclusionRegion,
+    PostProcessConfig,
+    PostProcessResult,
+    ProcessedPrediction,
+    RawSAM3Prediction,
+    compute_box_iou,
+    compute_box_overlap_fraction,
+    compute_mask_iou,
+    count_connected_components,
+    postprocess_predictions,
+)
+from src.yolo.sam3_backend import (
+    JOB_STATUSES,
+    MaskArtifact,
+    RoboflowConfig,
+    RoboflowSAM3Worker,
+    SAM3InferenceRequest,
+    SAM3InferenceResponse,
+    SAM3ModelProvenance,
+    SAM3WorkerBackend,
+    StubSAM3Worker,
+    build_inference_request,
+    decode_coco_rle,
+    load_mask_artifact,
+    load_request_package,
+    load_response_package,
+    mask_to_bbox_xyxy,
+    save_mask_artifact,
+    validate_response_package,
+    write_request_package,
+    write_response_package,
+)
+from src.yolo.sam3_eval import (
+    EvalPrediction,
+    GroundTruthObject,
+    IgnoreRegion,
+    PhotoGroundTruth,
+    PhotoMatchResult,
+    build_gt_template_from_manifest,
+    compare_configurations,
+    evaluate_predictions,
+    format_evaluation_markdown,
+    load_ground_truth,
+    load_predictions,
+    match_photo_predictions,
+)
+from src.yolo.preview import (
+    DISPOSITION_COLORS,
+    ImagePrepMetadata,
+    PreviewResult,
+    compute_letterbox_metadata,
+    normalize_bbox_xyxy,
+    prepare_image_metadata,
+    read_exif_orientation,
+    render_annotated_preview,
+    reverse_letterbox_bbox,
+    validate_and_clip_bbox,
+)
+from src.yolo.service import DetectionRunResult, YoloDetectionService
+from src.yolo.store import YoloCaseStore
+from src.yolo.vocabulary import (
+    DEFAULT_VOCAB_PATH,
+    ConceptSpec,
+    ForensicVocabulary,
+    load_vocabulary,
+)
+
+__all__ = [
+    # Exceptions
+    "YoloModuleError",
+    "InvalidPhotoError",
+    "IntegrityError",
+    "RecordNotFoundError",
+    "InvalidTransitionError",
+    "StorageError",
+    "DetectorError",
+    "DetectorDependencyError",
+    "ExportValidationError",
+    # Models
+    "PhotoRecord",
+    "DetectionRun",
+    "DetectionCandidate",
+    "EvidenceRecord",
+    "ReviewEvent",
+    "EvidenceEvent",
+    # Storage
+    "YoloCaseStore",
+    # Detector
+    "DetectorConfig",
+    "RawPrediction",
+    "ModelProvenance",
+    "DetectorOutput",
+    "DetectorBackend",
+    "StubDetectorBackend",
+    "UltralyticsYOLOBackend",
+    # Preview & Transforms
+    "ImagePrepMetadata",
+    "PreviewResult",
+    "DISPOSITION_COLORS",
+    "read_exif_orientation",
+    "compute_letterbox_metadata",
+    "prepare_image_metadata",
+    "reverse_letterbox_bbox",
+    "validate_and_clip_bbox",
+    "normalize_bbox_xyxy",
+    "render_annotated_preview",
+    # Service
+    "DetectionRunResult",
+    "YoloDetectionService",
+    # Exporter
+    "ExportResult",
+    "export_yolo_sections",
+    "export_case_context",
+    # CLI
+    "ActionResult",
+    "YoloCLI",
+    # Vocabulary
+    "DEFAULT_VOCAB_PATH",
+    "ConceptSpec",
+    "ForensicVocabulary",
+    "load_vocabulary",
+    # Post-processing (V4)
+    "ExclusionRegion",
+    "PostProcessConfig",
+    "RawSAM3Prediction",
+    "ProcessedPrediction",
+    "PostProcessResult",
+    "compute_box_iou",
+    "compute_box_overlap_fraction",
+    "compute_mask_iou",
+    "count_connected_components",
+    "postprocess_predictions",
+    # SAM 3 Evaluation (V5)
+    "IgnoreRegion",
+    "GroundTruthObject",
+    "PhotoGroundTruth",
+    "EvalPrediction",
+    "PhotoMatchResult",
+    "match_photo_predictions",
+    "evaluate_predictions",
+    "compare_configurations",
+    "format_evaluation_markdown",
+    "build_gt_template_from_manifest",
+    "load_ground_truth",
+    "load_predictions",
+    # SAM 3 Inference Contract & Worker (V6 + Roboflow R1)
+    "JOB_STATUSES",
+    "SAM3ModelProvenance",
+    "MaskArtifact",
+    "SAM3InferenceRequest",
+    "SAM3InferenceResponse",
+    "SAM3WorkerBackend",
+    "StubSAM3Worker",
+    "RoboflowConfig",
+    "RoboflowSAM3Worker",
+    "decode_coco_rle",
+    "mask_to_bbox_xyxy",
+    "save_mask_artifact",
+    "load_mask_artifact",
+    "build_inference_request",
+    "write_request_package",
+    "load_request_package",
+    "write_response_package",
+    "load_response_package",
+    "validate_response_package",
+]

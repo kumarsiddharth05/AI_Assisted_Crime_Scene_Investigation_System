@@ -16,6 +16,9 @@ CASE_ASSET_SUBDIRS: tuple[str, ...] = (
     "previews",
     "inference",
     "spatial",
+    "spatial/rectified",
+    "spatial/overlays",
+    "spatial/exports",
     "reports",
 )
 

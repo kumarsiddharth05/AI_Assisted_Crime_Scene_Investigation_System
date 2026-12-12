@@ -27,7 +27,7 @@ The objective is to develop the system incrementally while preserving the existi
 |---|---|---|
 | 1 | LLM Analysis Engine | Frozen and verified |
 | 2 | Candidate Detection and Evidence Management (`facebook/sam3` active; YOLOv8 legacy) | Frozen (`CONDITIONAL PASS` — see `docs/SAM3_MODULE_HANDOVER.md`) |
-| 3 | Spatial Mapping | Deferred (post-C9) |
+| 3 | Spatial Mapping | Implementation Complete & Synthetically Verified (`CONDITIONAL FREEZE` — see `docs/SPATIAL_MAPPING_MODULE_HANDOVER.md`; S10 physical mock-scene validation & GitHub CI pending) |
 | 4 | Timeline Reconstruction | Complete (`CONDITIONAL PASS` — see `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`) |
 | 5 | Case Context and Persistence | Complete (`CONDITIONAL PASS` — see `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`) |
 | 6 | Report Generation | Planned |

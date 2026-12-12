@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 3 — OpenCV Planar Spatial Mapping Workspace</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <strong>OpenCV Planar Spatial Mapping</strong>
+      <span id="modeSubtitle" style="color: #8b9bb0; margin-left: 8px;">Phase S2 Thin Canvas Prototype / S7 Workspace</span>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <span id="loadingIndicator" class="badge" style="display: none;">WORKING...</span>
+      <span id="modeBadge" class="badge">CHECKING SERVER MODE...</span>
+    </div>
+  </header>
+
+  <div id="errorBanner" class="error-banner" style="display: none;"></div>
+
+  <section class="controls" id="workspaceControls" style="display: none;">
+    <label>Case: <select id="caseSelect"></select></label>
+    <label>Photo: <select id="photoSelect"></select></label>
+    <label>Plane: <select id="planeSelect"></select></label>
+    <span id="planeStatusBadge" class="badge">-</span>
+    <label>Plane Name: <input id="planeNameInput" type="text" value="Primary Floor" style="width: 120px;" /></label>
+    <label>Unit:
+      <select id="unitSelect">
+        <option value="m">m</option>
+        <option value="cm">cm</option>
+        <option value="mm">mm</option>
+        <option value="ft">ft</option>
+        <option value="in">in</option>
+      </select>
+    </label>
+    <button id="createPlaneBtn" class="primary">Create Plane</button>
+    <button id="confirmPlaneBtn">Confirm Plane</button>
+
+    <span id="calStatusBadge" class="badge">cal: none</span>
+    <label>CP (u, v, x, y):
+      <input id="cpUInput" type="number" step="0.1" value="320" style="width: 60px;" />
+      <input id="cpVInput" type="number" step="0.1" value="240" style="width: 60px;" />
+      <input id="cpXInput" type="number" step="0.01" value="2.0" style="width: 60px;" />
+      <input id="cpYInput" type="number" step="0.01" value="1.5" style="width: 60px;" />
+    </label>
+    <button id="addCheckpointBtn">Add Checkpoint (CP)</button>
+    <button id="confirmCalBtn" class="primary">Confirm Calibration</button>
+
+    <label>Evidence: <select id="evidenceSelect"></select></label>
+    <label>Detection: <select id="detSelect"></select></label>
+    <label>Pos Method:
+      <select id="posMethodSelect">
+        <option value="mask_centroid">mask_centroid</option>
+        <option value="contact_point">contact_point</option>
+        <option value="manual">manual</option>
+      </select>
+    </label>
+    <button id="suggestPosBtn">Suggest Mask Centroid</button>
+    <button id="saveDraftPosBtn">Save Draft Position</button>
+    <label><input id="planeMembershipCheck" type="checkbox" /> On-Plane Confirmed</label>
+    <label>Position: <select id="posSelect"></select></label>
+    <button id="confirmPosBtn" class="primary">Confirm Position</button>
+    <label>Off-Plane Reason: <input id="offPlaneReasonInput" type="text" placeholder="e.g. elevated shelf" style="width: 140px;" /></label>
+    <button id="markOffPlaneBtn">Mark Off-Plane</button>
+    <button id="selectExportBtn">Select for Analytical Export</button>
+
+    <label>Pos A: <select id="posASelect"></select></label>
+    <label>Pos B: <select id="posBSelect"></select></label>
+  </section>
+
+  <section class="controls">
+    <label id="exifLabel">EXIF Orientation:
+      <select id="exifSelect">
+        <option value="1">1 (Normal)</option>
+        <option value="2">2 (Mirror H)</option>
+        <option value="3">3 (180°)</option>
+        <option value="4">4 (Mirror V)</option>
+        <option value="5">5 (Transpose)</option>
+        <option value="6">6 (90° CW)</option>
+        <option value="7">7 (Transverse)</option>
+        <option value="8">8 (270° CW)</option>
+      </select>
+    </label>
+    <button id="loadDemoBtn" class="primary">Load Synthetic Scene</button>
+
+    <label>Mode:
+      <select id="calStateSelect">
+        <option value="metric_calibrated">metric_calibrated</option>
+        <option value="rectified_unscaled">rectified_unscaled</option>
+      </select>
+    </label>
+    <label>Width: <input id="planeWidth" type="number" step="0.1" value="4.0" style="width: 72px;" /></label>
+    <label>Length: <input id="planeLength" type="number" step="0.1" value="3.0" style="width: 72px;" /></label>
+    <button id="calibrateBtn" class="primary">Calibrate &amp; Rectify</button>
+
+    <label><input id="toggleBBoxes" type="checkbox" checked /> BBoxes</label>
+    <label><input id="toggleMasks" type="checkbox" checked /> Masks</label>
+    <label><input id="toggleLabels" type="checkbox" checked /> Labels</label>
+    <label><input id="toggleUnreviewed" type="checkbox" checked /> Unreviewed</label>
+    <label><input id="toggleConfirmedPos" type="checkbox" checked /> Confirmed Positions</label>
+    <label><input id="toggleMeasurements" type="checkbox" checked /> Measurements</label>
+    <label><input id="toggleLoupe" type="checkbox" checked /> Precision Loupe</label>
+    <button id="resetZoomBtn">Reset Zoom/Pan</button>
+    <button id="resetCornersBtn">Reset Corners</button>
+    <button id="measureBtn">Measure (Explicit MC)</button>
+  </section>
+
+  <main class="canvases">
+    <div class="pane">
+      <h2>Original Canonical View (EXIF-Transposed) — Amber Circles: Control Points | Cyan Diamonds: Checkpoints</h2>
+      <canvas id="origCanvas"></canvas>
+    </div>
+    <div class="pane">
+      <h2>Rectified Top-Down Planar View — Dashed: Draft | Solid Green: Confirmed</h2>
+      <canvas id="rectCanvas"></canvas>
+    </div>
+  </main>
+
+  <section class="diagnostics" id="diagnosticsPanel">
+    <div><strong>Status:</strong> <span id="statusText">Initializing...</span></div>
+    <div><strong>Quality State:</strong> <span id="qualityText">-</span></div>
+    <div><strong>Condition / Denom Ratio:</strong> <span id="condText">-</span></div>
+    <div><strong>Independent Accuracy:</strong> <span id="indepText">false (unverified draft)</span></div>
+    <div><strong>Measurement &amp; Uncertainty:</strong> <span id="measureText">-</span></div>
+    <div><strong>Export Selection:</strong> <span id="exportSelectionText">-</span></div>
+    <div><strong>Saved Measurements:</strong> <span id="savedMeasurementsText">-</span></div>
+  </section>
+
+  <script src="/canvas.js"></script>
+  <script src="/workspace.js"></script>
+</body>
+</html>

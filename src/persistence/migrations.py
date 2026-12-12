@@ -334,6 +334,222 @@ CREATE INDEX idx_evidence_events_case_ev_created
     ON evidence_events (case_id, evidence_id, created_at);
 """
 
+_MIGRATION_003_SQL = """
+CREATE TABLE spatial_planes (
+    case_id TEXT NOT NULL,
+    plane_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    surface_type TEXT NOT NULL,
+    room TEXT,
+    description TEXT,
+    current_revision_id TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, plane_id),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_plane_revisions (
+    case_id TEXT NOT NULL,
+    plane_revision_id TEXT NOT NULL,
+    plane_id TEXT NOT NULL,
+    revision_number INTEGER NOT NULL CHECK (revision_number >= 1),
+    calibration_state TEXT NOT NULL CHECK (calibration_state IN ('uncalibrated', 'rectified_unscaled', 'metric_calibrated')),
+    width_m REAL,
+    length_m REAL,
+    aspect_ratio REAL,
+    unit TEXT NOT NULL CHECK (unit IN ('meters', 'relative')),
+    origin_description TEXT,
+    axes_description TEXT,
+    assumptions_json TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL CHECK (status IN ('draft', 'confirmed', 'superseded')),
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, plane_revision_id),
+    UNIQUE (case_id, plane_id, revision_number),
+    FOREIGN KEY (case_id, plane_id) REFERENCES spatial_planes(case_id, plane_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_calibrations (
+    case_id TEXT NOT NULL,
+    calibration_id TEXT NOT NULL,
+    photo_id TEXT NOT NULL,
+    plane_id TEXT NOT NULL,
+    current_revision_id TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, calibration_id),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, photo_id) REFERENCES photos(case_id, photo_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, plane_id) REFERENCES spatial_planes(case_id, plane_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_calibration_revisions (
+    case_id TEXT NOT NULL,
+    calibration_revision_id TEXT NOT NULL,
+    calibration_id TEXT NOT NULL,
+    revision_number INTEGER NOT NULL CHECK (revision_number >= 1),
+    photo_id TEXT NOT NULL,
+    photo_sha256 TEXT NOT NULL,
+    plane_revision_id TEXT NOT NULL,
+    method TEXT NOT NULL CHECK (method IN ('four_point', 'multipoint')),
+    calibration_state TEXT NOT NULL CHECK (calibration_state IN ('uncalibrated', 'rectified_unscaled', 'metric_calibrated')),
+    h_img_to_plane_json TEXT NOT NULL,
+    h_plane_to_img_json TEXT NOT NULL,
+    diagnostics_json TEXT NOT NULL DEFAULT '{}',
+    quality_state TEXT NOT NULL CHECK (quality_state IN ('invalid', 'unverified', 'warning', 'checkpoint_verified')),
+    confirmation_status TEXT NOT NULL CHECK (confirmation_status IN ('draft', 'confirmed', 'superseded')),
+    confirmed_by TEXT,
+    confirmed_at TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, calibration_revision_id),
+    UNIQUE (case_id, calibration_id, revision_number),
+    FOREIGN KEY (case_id, calibration_id) REFERENCES spatial_calibrations(case_id, calibration_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, photo_id) REFERENCES photos(case_id, photo_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, plane_revision_id) REFERENCES spatial_plane_revisions(case_id, plane_revision_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_control_points (
+    case_id TEXT NOT NULL,
+    control_point_id TEXT NOT NULL,
+    calibration_revision_id TEXT NOT NULL,
+    point_index INTEGER NOT NULL CHECK (point_index >= 0),
+    label TEXT NOT NULL,
+    image_u REAL NOT NULL,
+    image_v REAL NOT NULL,
+    plane_x REAL NOT NULL,
+    plane_y REAL NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('meters', 'relative')),
+    PRIMARY KEY (case_id, control_point_id),
+    FOREIGN KEY (case_id, calibration_revision_id) REFERENCES spatial_calibration_revisions(case_id, calibration_revision_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_checkpoints (
+    case_id TEXT NOT NULL,
+    checkpoint_id TEXT NOT NULL,
+    calibration_revision_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    image_u REAL NOT NULL,
+    image_v REAL NOT NULL,
+    plane_x REAL NOT NULL,
+    plane_y REAL NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('meters', 'relative')),
+    residual_error REAL NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, checkpoint_id),
+    FOREIGN KEY (case_id, calibration_revision_id) REFERENCES spatial_calibration_revisions(case_id, calibration_revision_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_positions (
+    case_id TEXT NOT NULL,
+    position_id TEXT NOT NULL,
+    evidence_id TEXT NOT NULL,
+    photo_id TEXT NOT NULL,
+    calibration_id TEXT NOT NULL,
+    current_revision_id TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, position_id),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, evidence_id) REFERENCES evidence(case_id, evidence_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, photo_id) REFERENCES photos(case_id, photo_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, calibration_id) REFERENCES spatial_calibrations(case_id, calibration_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_position_revisions (
+    case_id TEXT NOT NULL,
+    position_revision_id TEXT NOT NULL,
+    position_id TEXT NOT NULL,
+    revision_number INTEGER NOT NULL CHECK (revision_number >= 1),
+    evidence_id TEXT NOT NULL,
+    photo_id TEXT NOT NULL,
+    plane_revision_id TEXT NOT NULL,
+    calibration_revision_id TEXT NOT NULL,
+    det_ref TEXT,
+    image_u REAL NOT NULL,
+    image_v REAL NOT NULL,
+    plane_x REAL NOT NULL,
+    plane_y REAL NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('meters', 'relative')),
+    positioning_method TEXT NOT NULL CHECK (positioning_method IN ('manual', 'mask_centroid', 'contact_point')),
+    plane_membership_confirmed INTEGER NOT NULL CHECK (plane_membership_confirmed IN (0, 1)),
+    off_plane_flag INTEGER NOT NULL CHECK (off_plane_flag IN (0, 1)),
+    in_supported_region INTEGER NOT NULL CHECK (in_supported_region IN (0, 1)),
+    confirmation_status TEXT NOT NULL CHECK (confirmation_status IN ('draft', 'confirmed', 'superseded')),
+    uncertainty_assumptions_json TEXT NOT NULL DEFAULT '{}',
+    notes TEXT,
+    confirmed_by TEXT,
+    confirmed_at TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, position_revision_id),
+    UNIQUE (case_id, position_id, revision_number),
+    FOREIGN KEY (case_id, position_id) REFERENCES spatial_positions(case_id, position_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, evidence_id) REFERENCES evidence(case_id, evidence_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, photo_id) REFERENCES photos(case_id, photo_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, plane_revision_id) REFERENCES spatial_plane_revisions(case_id, plane_revision_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, calibration_revision_id) REFERENCES spatial_calibration_revisions(case_id, calibration_revision_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_measurements (
+    case_id TEXT NOT NULL,
+    measurement_id TEXT NOT NULL,
+    measurement_type TEXT NOT NULL,
+    plane_revision_id TEXT NOT NULL,
+    source_position_revisions_json TEXT NOT NULL,
+    nominal_value REAL NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('meters', 'relative')),
+    uncertainty_json TEXT NOT NULL DEFAULT '{}',
+    provenance_json TEXT NOT NULL DEFAULT '{}',
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, measurement_id),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, plane_revision_id) REFERENCES spatial_plane_revisions(case_id, plane_revision_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_assets (
+    case_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    asset_type TEXT NOT NULL CHECK (asset_type IN ('rectified', 'overlay', 'export')),
+    source_photo_id TEXT,
+    calibration_revision_id TEXT,
+    position_revision_id TEXT,
+    relpath TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
+    params_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, asset_id),
+    UNIQUE (case_id, relpath),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE spatial_export_selections (
+    case_id TEXT NOT NULL,
+    evidence_id TEXT NOT NULL,
+    plane_id TEXT NOT NULL,
+    position_id TEXT NOT NULL,
+    position_revision_id TEXT NOT NULL,
+    selected_by TEXT NOT NULL,
+    selected_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, evidence_id),
+    FOREIGN KEY (case_id, evidence_id) REFERENCES evidence(case_id, evidence_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, plane_id) REFERENCES spatial_planes(case_id, plane_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, position_id) REFERENCES spatial_positions(case_id, position_id) ON DELETE RESTRICT,
+    FOREIGN KEY (case_id, position_revision_id) REFERENCES spatial_position_revisions(case_id, position_revision_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX idx_spatial_cal_revs_cal ON spatial_calibration_revisions (case_id, calibration_id, revision_number);
+CREATE INDEX idx_spatial_pos_revs_pos ON spatial_position_revisions (case_id, position_id, revision_number);
+CREATE INDEX idx_spatial_assets_type ON spatial_assets (case_id, asset_type);
+"""
+
 CORE_MIGRATIONS: tuple[Migration, ...] = (
     Migration(
         version=1,
@@ -344,5 +560,10 @@ CORE_MIGRATIONS: tuple[Migration, ...] = (
         version=2,
         name="002_evidence_events",
         sql=_MIGRATION_002_SQL,
+    ),
+    Migration(
+        version=3,
+        name="003_spatial_mapping",
+        sql=_MIGRATION_003_SQL,
     ),
 )

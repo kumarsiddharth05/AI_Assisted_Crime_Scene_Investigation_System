@@ -66,8 +66,23 @@ def test_c1_auto_initialization_and_v1_schema(tmp_path: Path) -> None:
     assert fk_on == 1
     assert str(journal_mode).lower() == "wal"
     assert EXPECTED_V1_TABLES.issubset(tables)
-    # Strictly zero premature spatial or report tables
-    assert not any("spatial" in t or "homography" in t or "report" in t for t in tables)
+    # Strictly zero premature report tables (spatial tables added via Migration 3)
+    assert not any("report" in t for t in tables)
+
+    # Migration 1 (001_initial_schema) alone still contains zero spatial/homography/report tables
+    from src.persistence.database import DatabaseManager
+    v1_mgr = DatabaseManager(tmp_path / "v1_only.db", auto_migrate=False)
+    v1_mgr.migrate(CORE_MIGRATIONS[:1])
+    v1_conn = v1_mgr.connect()
+    try:
+        v1_tables = {
+            row["name"]
+            for row in v1_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+        }
+    finally:
+        v1_mgr._release_connection(v1_conn)
+        v1_mgr.close()
+    assert not any("spatial" in t or "homography" in t or "report" in t for t in v1_tables)
 
 
 def test_c1_restart_durability_and_monotonic_counters(tmp_path: Path) -> None:

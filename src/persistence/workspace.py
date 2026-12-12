@@ -211,6 +211,27 @@ class InvestigationWorkspace:
                             "error": f"Missing preview asset '{row['preview_relpath']}'",
                         }
                     )
+
+            has_spatial_assets = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'spatial_assets'"
+            ).fetchone()
+            if has_spatial_assets is not None:
+                spatial_rows = conn.execute(
+                    "SELECT case_id, asset_id, relpath, sha256 FROM spatial_assets"
+                ).fetchall()
+                for row in spatial_rows:
+                    checked_assets += 1
+                    try:
+                        self.assets.verify_asset(row["case_id"], row["relpath"], row["sha256"])
+                    except AssetIntegrityError as exc:
+                        asset_failures.append(
+                            {
+                                "type": "spatial_asset",
+                                "id": row["asset_id"],
+                                "case_id": row["case_id"],
+                                "error": str(exc),
+                            }
+                        )
         finally:
             self.db._release_connection(conn)
 

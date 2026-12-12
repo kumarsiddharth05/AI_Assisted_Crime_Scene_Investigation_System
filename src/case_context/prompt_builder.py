@@ -32,6 +32,12 @@ _PROHIBITED_KEYS = frozenset({
     "image_bytes",
     "base64",
     "api_key",
+    "h_img_to_plane",
+    "h_plane_to_img",
+    "homography",
+    "monte_carlo_samples",
+    "samples_raw",
+    "rectified_bytes",
 })
 
 
@@ -96,6 +102,7 @@ class CaseContextPromptBuilder:
         *,
         token_budget: int | None = None,
         enforce_budget: bool = True,
+        spatial_plane_id: str | None = None,
     ) -> BuiltCaseContext:
         """Assemble, validate, and token-budget check case_context for case_id."""
         budget = self.default_token_budget if token_budget is None else int(token_budget)
@@ -201,8 +208,21 @@ class CaseContextPromptBuilder:
                 "evidence_refs": list(ev.evidence_refs),
             })
 
-        # 5. Absent Module 3 spatial map
-        map_out: dict[str, Any] = {"evidence_positions_summary": []}
+        # 5. Module 3 spatial map (single-plane, metric-only, integrity-verified)
+        from src.spatial.exporter import build_spatial_analytical_export
+
+        spatial_export = build_spatial_analytical_export(
+            self.workspace,
+            case_id,
+            plane_id=spatial_plane_id,
+        )
+        warnings.extend(spatial_export.warnings)
+        map_out: dict[str, Any] = spatial_export.map_data
+        if spatial_export.evidence_map_refs:
+            for ev_item in evidence_out:
+                ev_ref = ev_item.get("ref")
+                if isinstance(ev_ref, str) and ev_ref in spatial_export.evidence_map_refs:
+                    ev_item["map_ref"] = spatial_export.evidence_map_refs[ev_ref]
 
         # 6. Derived facts (active confirmed summary + stale count)
         derived_facts: dict[str, Any] = {

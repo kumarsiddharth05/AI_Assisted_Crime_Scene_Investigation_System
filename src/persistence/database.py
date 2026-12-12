@@ -31,11 +31,12 @@ def utc_now_iso() -> str:
 class DatabaseManager:
     """Manages SQLite connections, WAL mode, foreign keys, migrations, and counters."""
 
-    def __init__(self, db_path: Path | str) -> None:
+    def __init__(self, db_path: Path | str, *, auto_migrate: bool = True) -> None:
         self.db_path = Path(db_path).resolve()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._open_connections: list[sqlite3.Connection] = []
-        self.migrate()
+        if auto_migrate:
+            self.migrate()
 
     def connect(self) -> sqlite3.Connection:
         """Open a configured SQLite connection with foreign keys and WAL enabled."""

@@ -1,0 +1,137 @@
+{
+  "fixture_version": "1.0.0",
+  "description": "Locked independent synthetic acceptance suite for Module 3 Phase S9 (distinct poses and seeds 7001+ from development sweep).",
+  "acceptance_criteria": {
+    "hard_invariants": {
+      "invalid_geometry_detection_rate": 1.0,
+      "non_finite_count": 0,
+      "unscaled_metric_leaks": 0,
+      "cross_plane_violations": 0,
+      "unconfirmed_exports": 0,
+      "stale_exports": 0,
+      "original_photo_modifications": 0,
+      "id_collisions": 0
+    },
+    "empirical_targets": {
+      "ideal_position_rmse_m_max": 1e-6,
+      "ideal_distance_abs_error_m_max": 1e-6,
+      "ideal_checkpoint_rmse_m_max": 1e-6,
+      "matched_position_rmse_m_max": 0.08,
+      "matched_distance_rel_error_max": 0.05,
+      "uncertainty_coverage_matched_min": 0.80
+    }
+  },
+  "ideal_pinhole_cases": [
+    {
+      "id": "ACC_IDEAL_01",
+      "plane_width_m": 4.0,
+      "plane_length_m": 3.0,
+      "image_width": 1280,
+      "image_height": 720,
+      "tilt_deg": 18.0,
+      "azimuth_deg": 22.0,
+      "distance_m": 6.5,
+      "fov_deg": 55.0,
+      "method": "four_point",
+      "test_points_m": [[0.8, 0.7], [2.4, 1.9], [3.2, 2.3]],
+      "checkpoints_m": [[1.5, 1.2], [2.9, 2.1]]
+    },
+    {
+      "id": "ACC_IDEAL_02",
+      "plane_width_m": 2.4,
+      "plane_length_m": 1.8,
+      "image_width": 1920,
+      "image_height": 1080,
+      "tilt_deg": 42.0,
+      "azimuth_deg": -35.0,
+      "distance_m": 4.5,
+      "fov_deg": 52.0,
+      "method": "multipoint",
+      "test_points_m": [[0.5, 0.4], [1.2, 0.9], [1.9, 1.4]],
+      "checkpoints_m": [[0.9, 0.6], [1.7, 1.3]]
+    },
+    {
+      "id": "ACC_IDEAL_03",
+      "plane_width_m": 5.0,
+      "plane_length_m": 4.0,
+      "image_width": 1600,
+      "image_height": 1200,
+      "tilt_deg": 64.0,
+      "azimuth_deg": 48.0,
+      "distance_m": 8.0,
+      "fov_deg": 58.0,
+      "method": "four_point",
+      "test_points_m": [[1.0, 1.0], [3.5, 2.8]],
+      "checkpoints_m": [[2.0, 1.5], [4.1, 3.2]]
+    }
+  ],
+  "matched_noise_cases": [
+    {
+      "id": "ACC_MATCHED_01",
+      "seed": 7001,
+      "plane_width_m": 4.0,
+      "plane_length_m": 3.0,
+      "image_width": 1280,
+      "image_height": 720,
+      "tilt_deg": 25.0,
+      "azimuth_deg": -18.0,
+      "distance_m": 6.5,
+      "fov_deg": 55.0,
+      "click_error_px": 2.0,
+      "n_trials": 30,
+      "n_mc_samples": 200,
+      "point_a_m": [1.0, 0.9],
+      "point_b_m": [2.8, 2.1]
+    },
+    {
+      "id": "ACC_MATCHED_02",
+      "seed": 7002,
+      "plane_width_m": 3.0,
+      "plane_length_m": 2.2,
+      "image_width": 1920,
+      "image_height": 1080,
+      "tilt_deg": 48.0,
+      "azimuth_deg": 33.0,
+      "distance_m": 5.8,
+      "fov_deg": 54.0,
+      "click_error_px": 2.0,
+      "n_trials": 30,
+      "n_mc_samples": 200,
+      "point_a_m": [0.7, 0.6],
+      "point_b_m": [2.3, 1.6]
+    }
+  ],
+  "distorted_cases": [
+    {
+      "id": "ACC_DISTORTED_01",
+      "seed": 7011,
+      "plane_width_m": 4.0,
+      "plane_length_m": 3.0,
+      "image_width": 1280,
+      "image_height": 720,
+      "tilt_deg": 32.0,
+      "azimuth_deg": 15.0,
+      "distance_m": 6.2,
+      "fov_deg": 55.0,
+      "k1": -0.12,
+      "k2": 0.0,
+      "click_error_px": 2.0,
+      "n_trials": 30,
+      "n_mc_samples": 200,
+      "point_a_m": [1.1, 0.8],
+      "point_b_m": [3.0, 2.2]
+    }
+  ],
+  "multiphoto_cases": [
+    {
+      "id": "ACC_MULTI_01",
+      "seed": 7021,
+      "plane_width_m": 4.0,
+      "plane_length_m": 3.0,
+      "cam_a": {"image_width": 1280, "image_height": 720, "tilt_deg": 28.0, "azimuth_deg": -25.0, "distance_m": 6.4},
+      "cam_b": {"image_width": 1920, "image_height": 1080, "tilt_deg": 38.0, "azimuth_deg": 40.0, "distance_m": 6.8},
+      "evidence_m": [1.8, 1.4],
+      "click_error_px": 2.0
+    }
+  ]
+}

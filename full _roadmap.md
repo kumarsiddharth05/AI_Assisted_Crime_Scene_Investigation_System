@@ -27,9 +27,9 @@ The objective is to develop the system incrementally while preserving the existi
 |---|---|---|
 | 1 | LLM Analysis Engine | Frozen and verified |
 | 2 | Candidate Detection and Evidence Management (`facebook/sam3` active; YOLOv8 legacy) | Frozen (`CONDITIONAL PASS` — see `docs/SAM3_MODULE_HANDOVER.md`) |
-| 3 | Spatial Mapping | Planned |
-| 4 | Timeline Reconstruction | Planned |
-| 5 | Case Context and Persistence | Planned |
+| 3 | Spatial Mapping | Deferred (post-C9) |
+| 4 | Timeline Reconstruction | Complete (`CONDITIONAL PASS` — see `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`) |
+| 5 | Case Context and Persistence | Complete (`CONDITIONAL PASS` — see `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`) |
 | 6 | Report Generation | Planned |
 | 8 | Investigator Application Interface | Planned |
 
@@ -526,7 +526,7 @@ Expected stages:
 
 # 6. Module 4 — Timeline Reconstruction
 
-**Status: PLANNED**
+**Status: COMPLETE (`CONDITIONAL PASS` — `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`)**
 
 ## 6.1 Objective
 
@@ -568,7 +568,7 @@ Create structured temporal records from investigator-provided and other approved
 
 # 7. Module 5 — Case Context and Persistence
 
-**Status: PLANNED**
+**Status: COMPLETE (`CONDITIONAL PASS` — `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`)**
 
 ## 7.1 Objective
 
@@ -830,8 +830,8 @@ Only the current authorized stage should be executed.
 | 5 | Implement Module 2 Y1–Y8 sequentially | Pending |
 | 6 | Freeze and hand over Module 2 | Pending |
 | 7 | Design and implement Module 3 | Future |
-| 8 | Design and implement Module 4 | Future |
-| 9 | Design and implement Module 5 | Future |
+| 8 | Design and implement Module 4 | Complete (`CONDITIONAL PASS`) |
+| 9 | Design and implement Module 5 | Complete (`CONDITIONAL PASS`) |
 | 10 | Integrate and verify Modules 1–5 | Future |
 | 11 | Design and implement Module 6 | Future |
 | 12 | Design and implement Module 8 | Future |

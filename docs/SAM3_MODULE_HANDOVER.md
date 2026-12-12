@@ -2,7 +2,7 @@
 
 **Module Status:** **FROZEN — STEP R2 LIVE-VERIFIED (`CONDITIONAL PASS`)**  
 **Freeze / Live Sync Date:** 11 Dec 2026  
-**Repository:** `kumarsiddharth05/crime_investigator`  
+**Repository:** `kumarsiddharth05/AI_Assisted_Crime_Scene_Investigation_System`  
 **Git Branch / HEAD:** `feature/live-gemini-evaluation` @ `2366061d6b4a7bc183a48923857bccd2aceaa902`  
 **Legacy Reference:** [docs/YOLO_MODULE_HANDOVER.md](YOLO_MODULE_HANDOVER.md) (preserved intact for historical YOLOv8 baseline compatibility)
 

@@ -10,9 +10,9 @@ The system combines deterministic processing, computer vision, structured data m
 |---|---|---|
 | **Module 1 — LLM Analysis Engine** | **FROZEN & VERIFIED** | [docs/LLM_MODULE_HANDOVER.md](docs/LLM_MODULE_HANDOVER.md) |
 | **Module 2 — Candidate Detection (`facebook/sam3`) & Evidence Management** | **COMPLETE & LIVE-VERIFIED (`CONDITIONAL PASS`)** | [docs/SAM3_MODULE_HANDOVER.md](docs/SAM3_MODULE_HANDOVER.md) *(Legacy: [docs/YOLO_MODULE_HANDOVER.md](docs/YOLO_MODULE_HANDOVER.md))* |
-| **Module 3 — Spatial Mapping** | **NEXT** (OpenCV Planar Spatial Mapping) | [full _roadmap.md](full%20_roadmap.md) |
-| Module 4 — Timeline Reconstruction | Planned | [full _roadmap.md](full%20_roadmap.md) |
-| Module 5 — Case Context and Persistence | Planned | [full _roadmap.md](full%20_roadmap.md) |
+| **Module 3 — Spatial Mapping** | **Deferred** (OpenCV Planar Spatial Mapping; post-C9) | [full _roadmap.md](full%20_roadmap.md) |
+| **Module 4 — Timeline Reconstruction** | **COMPLETE (`CONDITIONAL PASS`)** | [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md) |
+| **Module 5 — Case Context & Shared Persistence** | **COMPLETE (`CONDITIONAL PASS`)** | [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md) |
 | Module 6 — Report Generation | Planned | [full _roadmap.md](full%20_roadmap.md) |
 | Module 8 — Investigator Application Interface | Planned | [full _roadmap.md](full%20_roadmap.md) |
 
@@ -26,11 +26,12 @@ The project operates under a concise 4-document governance model:
 |---|---|
 | [README.md](README.md) | Permanent entry point, project status, core principles, and repository layout |
 | [full _roadmap.md](full%20_roadmap.md) | Complete multi-module roadmap, sequence, and cross-module completion criteria |
-| [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | Active module specification (currently **Module 2 — YOLO Detection & Evidence Management**) |
+| [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | Active module specification (Phases C0–C9 Complete — `CONDITIONAL PASS`) |
 | [PLAN.md](PLAN.md) | Living operational record, verified facts, active milestones, and decision ledger |
 | [docs/LLM_MODULE_HANDOVER.md](docs/LLM_MODULE_HANDOVER.md) | Permanent frozen contract specification for Module 1 |
 | [docs/YOLO_MODULE_HANDOVER.md](docs/YOLO_MODULE_HANDOVER.md) | Historical frozen contract for legacy YOLOv8 baseline (preserved for compatibility) |
 | [docs/SAM3_MODULE_HANDOVER.md](docs/SAM3_MODULE_HANDOVER.md) | Permanent frozen contract specification for Module 2 (`facebook/sam3`, `CONDITIONAL PASS`) |
+| [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md) | Permanent handover specification for Shared Persistence, Case Context (Module 5), Timeline (Module 4), Prompt Builder & CLI (`CONDITIONAL PASS`) |
 
 ## Architecture
 
@@ -38,9 +39,9 @@ The project is organized as independent modules under `src/`:
 
 - **LLM Analysis (`src/analysis/`, `src/llm/`, `src/workflow/`):** Deterministic structural checks and validated semantic contradiction analysis. (Module 1 — Frozen).
 - **Candidate Detection (`src/yolo/`):** Open-vocabulary `facebook/sam3` inference package contract, 3-layer forensic vocabulary, deterministic post-processing, investigator review, and evidence management (Module 2 — Frozen `CONDITIONAL PASS`; YOLOv8 retired as active backend with legacy compatibility preserved).
-- **Spatial Mapping:** Spatial reconstruction and evidence positioning. (Module 3 — Next).
-- **Timeline Reconstruction:** Structured event and temporal analysis. (Module 4 — Planned).
-- **Case Context and Persistence:** Centralized database and structured context assembly. (Module 5 — Planned).
+- **Spatial Mapping:** Spatial reconstruction and evidence positioning. (Module 3 — Deferred).
+- **Timeline Reconstruction (`src/timeline/`):** Pure-Python deterministic timeline ordering, precision tracking, and conflict preservation. (Module 4 — Complete `CONDITIONAL PASS`).
+- **Case Context & Shared Persistence (`src/persistence/`, `src/case_context/`):** SQLite + managed-asset persistence, versioned notes, hybrid Groq extraction with deterministic validation, Module 2 SQLite bridge, Draft-07 Prompt Builder with 4,000-token budgeting, and 13-option integrated CLI (`python -m src.case_context`). (Module 5 — Complete `CONDITIONAL PASS`).
 - **Report Generation:** Traceable report generation. (Module 6 — Planned).
 - **Application Interface:** Integrated investigator desktop workflow. (Module 8 — Planned).
 
@@ -54,7 +55,10 @@ project/
 │   ├── analysis/          # Module 1 — rules engine, validator, pipeline (frozen)
 │   ├── llm/               # Module 1 — multi-provider client, rate limiter (frozen)
 │   ├── workflow/          # Module 1 — request/response envelopes, store, adapter (frozen)
-│   └── yolo/              # Module 2 — SAM 3 detection, post-processing, review, evidence (frozen)
+│   ├── yolo/              # Module 2 — SAM 3 detection, post-processing, review, evidence (frozen)
+│   ├── persistence/       # Shared SQLite + managed binary asset persistence (Phases C0–C9)
+│   ├── case_context/      # Module 5 — case context, hybrid extraction, SQLite YOLO bridge, prompt builder, CLI
+│   └── timeline/          # Module 4 — deterministic timeline reconstruction
 │
 ├── schemas/               # Shared data contracts (case_context.schema.json)
 ├── cases/                 # Case fixtures (C0–C7, C10–C14) and evaluation baselines
@@ -64,7 +68,8 @@ project/
 ├── docs/                  # Permanent module handover documents
 │   ├── LLM_MODULE_HANDOVER.md
 │   ├── YOLO_MODULE_HANDOVER.md
-│   └── SAM3_MODULE_HANDOVER.md
+│   ├── SAM3_MODULE_HANDOVER.md
+│   └── CASE_CONTEXT_TIMELINE_HANDOVER.md
 │
 ├── PLAN.md                # Living operational record
 ├── PROJECT_BRIEF.md       # Active module specification (transitions to Module 3 next)
@@ -78,6 +83,7 @@ The frozen modules maintain verified baselines:
 
 - **Module 1 (LLM Analysis):** 163 passing tests, 13 valid case fixtures, 13 resolved references, 0 Pyrefly errors, live Groq evaluation completed (1.00 Tier A recall, 1.00 Tier B precision/recall). See [docs/LLM_MODULE_HANDOVER.md](docs/LLM_MODULE_HANDOVER.md).
 - **Module 2 (`facebook/sam3` Detection & Evidence Management):** Roboflow Serverless SAM 3 primary backend live-verified (Step R2 complete on `IMG_001`: 2 batches, 82/82 `.npz` masks, zero Matplotlib, Draft-07 + Module 1 Tier A verified; Colab/Kaggle retained as backup), **270** full offline tests passing, and legacy YOLOv8 compatibility preserved. See [docs/SAM3_MODULE_HANDOVER.md](docs/SAM3_MODULE_HANDOVER.md) (and historical [docs/YOLO_MODULE_HANDOVER.md](docs/YOLO_MODULE_HANDOVER.md)).
+- **Shared Persistence, Case Context (Module 5), Timeline (Module 4), Prompt Builder & Integrated CLI (`python -m src.case_context`):** Phases C0–C9 + pre-freeze hardening complete (`13/14` local gates PASS; unconditional freeze pending only owner Git commit/push & GitHub Actions CI): **307** offline tests passing, `13/13` fixtures & refs valid, `10/10` stub eval PASS, and live Groq `openai/gpt-oss-120b` v3 eval **PASS** across all 9 locked thresholds (`0` validator drops, `0.8824` precision, `1.0` recall/categorization/attribution/temporal/ref-validity/uncertainty, `0` leaks) + 2-request shared-limiter E2E verified. See [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md).
 
 ## Development Principles
 
@@ -92,5 +98,5 @@ The frozen modules maintain verified baselines:
 
 ## Current Development Focus
 
-- **Current Status:** Module 1 (LLM Analysis) is **FROZEN & VERIFIED**; Module 2 (`facebook/sam3` Roboflow primary + Colab backup) is **COMPLETE & LIVE-VERIFIED (`CONDITIONAL PASS`)**.
-- **Next Active Module:** **Module 3 — OpenCV Planar Spatial Mapping**.
+- **Current Status:** Module 1 (`FROZEN & VERIFIED`), Module 2 (`CONDITIONAL PASS`), and Shared Persistence / Case Context (Module 5) / Timeline (Module 4) / Prompt Builder / Integrated CLI (`CONDITIONAL PASS` — local verification complete; pending owner Git commit/push & GitHub Actions CI).
+- **Next Active Module:** **Module 6 — Report Generation** or deferred **Module 3 — OpenCV Planar Spatial Mapping** (after owner Git commit/push & CI).

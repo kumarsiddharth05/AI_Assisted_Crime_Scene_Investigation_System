@@ -56,6 +56,15 @@ runs/*
 reports/*
 !reports/.gitkeep
 
+# Shared persistence runtime workspaces & SQLite databases
+workspace/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
 # IDEs & Editors
 .idea/
 .vscode/

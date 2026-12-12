@@ -1,0 +1,308 @@
+I actually think this is a better direction for the project. You're treating it as a collection of independent investigation modules rather than trying to build one enormous application where YOLO, OpenCV, the LLM, the database and UI all become entangled.
+
+And I agree with your decision to avoid a chat-based interface. This is an investigative tool, not a general-purpose chatbot. An investigator should be able to select an operation, provide the required information, inspect the result and decide what to do next.
+
+There is one architectural principle I would introduce now: **every module should have a defined input contract, output contract and interaction contract before we begin integrating it.**
+
+## **1. Your proposed development sequence**
+
+I'd retain your modular approach, with one small refinement: establish shared data contracts before developing the individual modules.
+
+## **Proposed development roadmap**
+
+1. **LLM Analysis Module**
+
+   Near completion
+
+   Cross-source contradiction detection, validation, grounded suggestions and investigator feedback.
+2. **YOLO Module**
+
+   Object detection, candidate management, verification and dismissal.
+3. **OpenCV Module**
+
+   Perspective correction, scene mapping, spatial calibration and evidence placement.
+4. **Timeline Construction Module**
+
+   Event creation, chronological organization, source references and uncertainty management.
+5. **Case Context Module**
+
+   Consolidates notes, evidence, photographs, detections, map information and timeline records into a unified case context.
+6. **Report Generation Module**
+
+   Generates structured investigation reports with references, findings and investigator decisions.
+7. **Integration and Reliability Testing**
+
+   Connect modules, test data flow, validate shared contracts, handle failures and test complete investigation workflows.
+8. **User Interface**
+
+   Build the menu-based investigator interface around the completed and tested workflows.
+
+I would not postpone all integration testing until the end, though. Test each module independently, then perform small integration tests whenever two modules become compatible. The final integration phase should validate the complete system, not discover that the modules cannot communicate.
+
+## **2. The LLM module should behave like an investigation workflow, not a conversation**
+
+This is the most important part of your question.
+
+Imagine an investigator opens a case. Instead of seeing a chat box, they see an operation menu.
+
+**AI Case Analysis**
+
+Case C004
+
+SELECT AN OPERATION
+
+**1. Run complete analysis**
+
+Check all eligible contradiction categories.
+
+**2. Spatial inconsistency analysis**
+
+Compare evidence locations with investigator records and scene mapping.
+
+**3. Timeline contradiction analysis**
+
+Compare reported events and recorded times.
+
+**4. Contextual contradiction analysis**
+
+Compare factual claims about identified people, objects and events.
+
+**5. View previous analysis**
+
+Inspect earlier results and investigator decisions.
+
+The investigator selects an operation. The application constructs a JSON request using the existing `case_context` format and sends it through the pipeline.
+
+The LLM never needs to know that the request originated from a menu. It only receives the appropriate structured task.
+
+For example:
+
+```
+{
+  "case_id": "C004",
+  "operation": "analyze",
+  "analysis_types": [
+    "contextual_contradiction"
+  ],
+  "case_context": {
+    "case": {},
+    "notes": [],
+    "evidence": [],
+    "photos": [],
+    "timeline": [],
+    "map": {}
+  }
+}
+```
+
+This is an illustrative interaction envelope, not a replacement for your existing `case_context` schema.
+
+The important separation is:
+
+- UI determines what operation the investigator selected.
+- Application validates the request and builds the context.
+- Pipeline determines which analysis is eligible.
+- LLM generates suggestions.
+- Validator checks the suggestions.
+- Application converts the result into an investigator-facing response.
+
+## **3. What options should follow every response?**
+
+I would avoid having the LLM invent the next available menu options. Instead, define a fixed response state machine in the application.
+
+There are several possible response situations, and each should have different available actions.
+
+### **A. Analysis produced findings**
+
+**Analysis completed**
+
+2 findings
+
+**Finding 01 — Contextual contradiction**
+
+The ownership of Device D1 differs between the investigator's note and the photograph dismissal record.
+
+Sources: notes.N4 · photos.P1.d3
+
+**Available actions**
+
+- View source records
+- Review finding
+- Mark as relevant
+- Mark as not relevant
+- Defer review
+- Return to analysis menu
+
+Notice something important: I would not use an unconditional "Accept finding" button. The AI has identified a discrepancy, not established the truth of either account.
+
+The investigator's decision should be recorded separately from the model's finding.
+
+### **B. Analysis completed without findings**
+
+**Analysis completed**
+
+No findings
+
+No contradictions were identified in the selected analysis category using the available case information.
+
+**Available actions**
+
+- Return to analysis menu
+- Run another analysis category
+- View analysis details
+- Return to case dashboard
+
+This wording is important. Never say that the case has no contradictions. Say that none were identified by the selected analysis.
+
+### **C. Analysis completed with some categories unavailable**
+
+**Analysis partially completed**
+
+Partial
+
+Spatial analysis completed successfully. Timeline analysis could not run because insufficient time-bearing records were available.
+
+**Available actions**
+
+- View completed findings
+- View unavailable categories and reasons
+- Add or correct case information
+- Retry eligible analysis
+- Return to menu
+
+This is particularly important because your semantic gate can legitimately prevent unnecessary LLM calls.
+
+### **D. Technical failure**
+
+**Analysis unsuccessful**
+
+Error
+
+The analysis service could not complete the request.
+
+Example: provider unavailable or request timeout.
+
+**Available actions**
+
+- Retry analysis
+- View error details
+- Return to menu
+
+A failed request must never be presented as an empty successful analysis.
+
+## **4. The most important design decision: separate findings from investigator actions**
+
+I recommend maintaining three separate data structures.
+
+**First: the LLM result.** This is immutable historical output from the analysis operation.
+
+```
+{
+  "analysis_id": "A001",
+  "status": "completed",
+  "suggestions": [
+    {
+      "id": "S001",
+      "type": "contextual_contradiction",
+      "severity": "medium",
+      "description": "Conflicting ownership claims about Device D1.",
+      "refs": [
+        "notes.N4",
+        "photos.P1.d3"
+      ]
+    }
+  ]
+}
+```
+
+**Second: investigator review.** This records what the investigator did with each suggestion.
+
+```
+{
+  "suggestion_id": "S001",
+  "review_status": "deferred",
+  "reviewed_by": "investigator_01",
+  "reviewed_at": "2026-11-21T14:30:00",
+  "comment": "Awaiting ownership verification."
+}
+```
+
+**Third: available application actions.** These are generated by the application based on the current state.
+
+```
+{
+  "available_actions": [
+    "view_sources",
+    "mark_relevant",
+    "mark_not_relevant",
+    "defer_review",
+    "return_to_menu"
+  ]
+}
+```
+
+This separation prevents a dangerous architectural mistake: allowing the LLM to control the application workflow or modify investigator decisions.
+
+It also gives you a proper audit trail.
+
+## **5. How every module should communicate**
+
+This is where I would make one common design rule across your project.
+
+Every module should return a standardized response envelope, even though its internal output differs.
+
+For example:
+
+```
+{
+  "module": "llm_analysis",
+  "operation_id": "OP001",
+  "status": "completed",
+  "data": {},
+  "warnings": [],
+  "errors": [],
+  "available_actions": []
+}
+```
+
+The YOLO module might put detections inside `data`. OpenCV might return mapping and calibration information. The timeline module might return event records. The report module might return a generated document reference.
+
+The UI does not need to understand the internal implementation of every module. It only needs to understand the standardized response envelope and the actions supported by that module.
+
+This will make your eventual integration substantially easier.
+
+## **6. What I want to test now in the LLM module**
+
+Before moving to YOLO, I would add a dedicated interaction-testing milestone.
+
+We should test the actual investigator workflow using a simple CLI menu. We don't need to build the final UI.
+
+The CLI would simulate:
+
+1. Open a case.
+2. Select an analysis operation.
+3. Submit the JSON request.
+4. Receive the analysis response.
+5. Display findings or the appropriate empty/error state.
+6. Select an action for each finding.
+7. Record the investigator's decision.
+8. Return to the main menu.
+9. View previous analysis and review history.
+
+This would test something the current evaluation harness does not fully test: whether the analysis engine is usable as an interactive application component rather than merely a benchmark runner.
+
+I would call this **Prompt 17 — Investigator Interaction Workflow Prototype**, after the existing engine baseline and CI milestones. It should use a CLI prototype and mocked responses first, then one controlled live interaction test.
+
+## **My final architectural recommendation**
+
+Your modular development plan is sound. I would make three principles non-negotiable:
+
+1. **Independent modules:** each module can be developed, tested and understood without depending on the entire application.
+2. **Stable contracts:** modules communicate through versioned JSON structures, not arbitrary internal objects.
+3. **Investigator-controlled workflow:** the application controls menus and decisions; AI modules return findings and data, never autonomous commands.
+
+One more thing: the menu should not be a static list that always shows every action. It should be state-dependent. For example, you cannot review a finding before analysis exists, calibrate a map before photographs are uploaded, or generate a final report before the required case information is available.
+
+That gives you a much more coherent application than simply putting buttons around individual modules.
+
+**I would finish the LLM module with two deliverables before moving on: the complete live benchmark and the CLI-based investigator interaction prototype.** Then freeze it, move to YOLO, and preserve the same contract-driven approach throughout the project.

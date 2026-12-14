@@ -682,6 +682,14 @@
     markers = [];
     if (measureEl) measureEl.textContent = "-";
     if (exportSelEl) exportSelEl.textContent = "-";
+    const rptListEl = document.getElementById("reportList");
+    if (rptListEl) rptListEl.textContent = "Loading reports...";
+    const rptFrame = document.getElementById("reportPreviewFrame");
+    if (rptFrame) rptFrame.removeAttribute("src");
+    const openLnk = document.getElementById("openReportPreviewLink");
+    const dlLnk = document.getElementById("downloadReportLink");
+    if (openLnk) openLnk.classList.add("hidden");
+    if (dlLnk) dlLnk.classList.add("hidden");
 
     const photosData = await apiFetch(`/api/cases/${encodeURIComponent(caseId)}/photos`);
     casePhotos = photosData.photos || [];
@@ -695,6 +703,7 @@
     }
 
     await refreshCaseSpatialData(caseId);
+    await refreshCaseReports(caseId);
     if (casePhotos.length > 0) {
       await loadWorkspacePhoto(casePhotos[0]);
     } else {
@@ -1124,6 +1133,100 @@
       draggingTarget = null;
     });
   }
+
+  let activeReportId = null;
+
+  function setReportPreview(rev) {
+    const rptFrame = document.getElementById("reportPreviewFrame");
+    const openLnk = document.getElementById("openReportPreviewLink");
+    const dlLnk = document.getElementById("downloadReportLink");
+    if (!rev) {
+      if (rptFrame) rptFrame.removeAttribute("src");
+      if (openLnk) openLnk.classList.add("hidden");
+      if (dlLnk) dlLnk.classList.add("hidden");
+      return;
+    }
+    if (rptFrame) rptFrame.src = rev.preview_url;
+    if (openLnk) {
+      openLnk.href = rev.preview_url;
+      openLnk.classList.remove("hidden");
+    }
+    if (dlLnk) {
+      dlLnk.href = rev.download_url;
+      dlLnk.classList.remove("hidden");
+    }
+  }
+
+  async function refreshCaseReports(caseId) {
+    const rptListEl = document.getElementById("reportList");
+    const regenBtn = document.getElementById("regenerateReportBtn");
+    if (!rptListEl) return;
+    const data = await apiFetch(`/api/cases/${encodeURIComponent(caseId)}/reports`);
+    const reports = data.reports || [];
+    activeReportId = reports.length > 0 ? reports[reports.length - 1].report_id : null;
+    if (regenBtn) regenBtn.disabled = !activeReportId;
+
+    if (!reports.length) {
+      rptListEl.textContent = "No reports generated for this case yet.";
+      setReportPreview(null);
+      return;
+    }
+    rptListEl.innerHTML = "";
+    let latestRev = null;
+    for (const rpt of reports) {
+      for (const rev of rpt.revisions || []) {
+        latestRev = rev;
+        const row = document.createElement("div");
+        const stateLbl = rev.is_current_state ? "Current" : "Historical";
+        row.innerHTML =
+          `<strong>${rev.report_revision_id}</strong> [${stateLbl}] — ${rev.page_count} page(s), ` +
+          `${rev.pdf_size_bytes} bytes, sha256=${rev.pdf_sha256.slice(0, 12)}... ` +
+          `<a href="${rev.preview_url}" target="_blank" rel="noopener">Preview</a> | ` +
+          `<a href="${rev.download_url}">Download</a>`;
+        rptListEl.appendChild(row);
+      }
+    }
+    if (latestRev) setReportPreview(latestRev);
+  }
+
+  function readReportConfigFromUI() {
+    return {
+      include_notes_section: isChecked("rptNotesChk", true),
+      include_confirmed_context_section: isChecked("rptContextChk", true),
+      include_evidence_section: isChecked("rptEvidenceChk", true),
+      include_visual_figures: isChecked("rptVisualsChk", true),
+      include_timeline_section: isChecked("rptTimelineChk", true),
+      include_spatial_section: isChecked("rptSpatialChk", true),
+      include_analytical_section: isChecked("rptAnalyticalChk", true),
+      include_historical_analyses: isChecked("rptHistChk", false),
+      include_unreviewed_detections_appendix: isChecked("rptUnrevChk", false),
+      include_disclosures_section: true,
+    };
+  }
+
+  onAsync("generateReportBtn", "click", async () => {
+    if (!activeCaseId) return;
+    const res = await apiFetch(`/api/cases/${encodeURIComponent(activeCaseId)}/reports/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ config: readReportConfigFromUI() }),
+    });
+    await refreshCaseReports(activeCaseId);
+    setReportPreview(res.revision);
+    setStatus(`Generated persisted report ${res.revision.report_revision_id} (${res.revision.page_count} pages).`, false);
+  });
+
+  onAsync("regenerateReportBtn", "click", async () => {
+    if (!activeCaseId || !activeReportId) return;
+    const res = await apiFetch(`/api/cases/${encodeURIComponent(activeCaseId)}/reports/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report_id: activeReportId, config: readReportConfigFromUI() }),
+    });
+    await refreshCaseReports(activeCaseId);
+    setReportPreview(res.revision);
+    setStatus(`Regenerated report ${res.revision.report_revision_id} (${res.revision.page_count} pages).`, false);
+  });
 
   window.__spatialDebug = () => ({
     origVp: {

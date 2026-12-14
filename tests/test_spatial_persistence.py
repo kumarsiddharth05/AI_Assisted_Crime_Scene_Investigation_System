@@ -37,7 +37,8 @@ def _corrs_from_scene(scene) -> list[Correspondence]:
 
 
 def test_s3_migration_v2_to_v3_upgrade_preserves_existing_data(tmp_path: Path) -> None:
-    assert [m.version for m in CORE_MIGRATIONS] == [1, 2, 3]
+    assert len(CORE_MIGRATIONS) >= 3
+    assert [m.version for m in CORE_MIGRATIONS[:3]] == [1, 2, 3]
     ws_root = tmp_path / "ws"
 
     # Initialize strictly at v2 first and populate existing data
@@ -58,9 +59,9 @@ def test_s3_migration_v2_to_v3_upgrade_preserves_existing_data(tmp_path: Path) -
         )
     mgr_v2.close()
 
-    # Open with full InvestigationWorkspace (migrates v2 -> v3 preserving v1/v2 checksums & rows)
+    # Open with full InvestigationWorkspace (migrates v2 -> latest preserving v1/v2 checksums & rows)
     with InvestigationWorkspace(ws_root) as ws:
-        assert ws.db.schema_version() == 3
+        assert ws.db.schema_version() == len(CORE_MIGRATIONS)
         assert ws.get_case("C-UPG")["title"] == "Upgrade Case"
         ctx = CaseContextService(ws)
         assert ctx.list_notes("C-UPG")[0].current_content == "Preserved note."

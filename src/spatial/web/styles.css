@@ -115,3 +115,52 @@ button:disabled {
   gap: 10px;
 }
 .status-warn { color: var(--warn); }
+.hidden { display: none; }
+.report-panel {
+  margin: 0 18px 18px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.report-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.report-header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.report-link {
+  color: #60a5fa;
+  text-decoration: underline;
+  font-weight: 600;
+}
+.report-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}
+.report-list {
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+.report-preview-frame {
+  width: 100%;
+  height: 420px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+}

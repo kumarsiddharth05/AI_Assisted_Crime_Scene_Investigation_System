@@ -13,7 +13,7 @@ The system combines deterministic processing, computer vision, structured data m
 | **Module 3 — OpenCV Planar Spatial Mapping** | **IMPLEMENTATION COMPLETE & SYNTHETICALLY VERIFIED (`CONDITIONAL FREEZE`)** | [docs/SPATIAL_MAPPING_MODULE_HANDOVER.md](docs/SPATIAL_MAPPING_MODULE_HANDOVER.md) |
 | **Module 4 — Timeline Reconstruction** | **COMPLETE (`CONDITIONAL PASS`)** | [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md) |
 | **Module 5 — Case Context & Shared Persistence** | **COMPLETE (`CONDITIONAL PASS`)** | [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md) |
-| Module 6 — Report Generation | Planned | [full _roadmap.md](full%20_roadmap.md) |
+| **Module 6 — Forensic PDF Report Generation** | **COMPLETE (`CONDITIONAL FREEZE` — `22/23` Local Gates PASS)** | [docs/REPORT_GENERATION_MODULE_HANDOVER.md](docs/REPORT_GENERATION_MODULE_HANDOVER.md) |
 | Module 8 — Investigator Application Interface | Planned | [full _roadmap.md](full%20_roadmap.md) |
 
 *Module numbering follows the existing project roadmap. Module 7 is not currently defined in the approved module structure.*
@@ -26,13 +26,14 @@ The project operates under a concise 4-document governance model:
 |---|---|
 | [README.md](README.md) | Permanent entry point, project status, core principles, and repository layout |
 | [full _roadmap.md](full%20_roadmap.md) | Complete multi-module roadmap, sequence, and cross-module completion criteria |
-| [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | Active module specification (Module 3 S0–S9 & S11 Complete — `CONDITIONAL FREEZE`) |
+| [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | Active module specification (Module 6 R0–R10 Complete — `CONDITIONAL FREEZE`) |
 | [PLAN.md](PLAN.md) | Living operational record, verified facts, active milestones, and decision ledger |
 | [docs/LLM_MODULE_HANDOVER.md](docs/LLM_MODULE_HANDOVER.md) | Permanent frozen contract specification for Module 1 |
 | [docs/YOLO_MODULE_HANDOVER.md](docs/YOLO_MODULE_HANDOVER.md) | Historical frozen contract for legacy YOLOv8 baseline (preserved for compatibility) |
 | [docs/SAM3_MODULE_HANDOVER.md](docs/SAM3_MODULE_HANDOVER.md) | Permanent frozen contract specification for Module 2 (`facebook/sam3`, `CONDITIONAL PASS`) |
 | [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md) | Permanent handover specification for Shared Persistence, Case Context (Module 5), Timeline (Module 4), Prompt Builder & CLI (`CONDITIONAL PASS`) |
 | [docs/SPATIAL_MAPPING_MODULE_HANDOVER.md](docs/SPATIAL_MAPPING_MODULE_HANDOVER.md) | Permanent handover specification for Module 3 OpenCV Planar Spatial Mapping (`CONDITIONAL FREEZE`) |
+| [docs/REPORT_GENERATION_MODULE_HANDOVER.md](docs/REPORT_GENERATION_MODULE_HANDOVER.md) | Permanent handover specification for Module 6 Forensic PDF Report Generation (`CONDITIONAL FREEZE`) |
 
 ## Architecture
 
@@ -43,7 +44,7 @@ The project is organized as independent modules under `src/`:
 - **Spatial Mapping (`src/spatial/`):** Deterministic 2D planar homography, EXIF-safe rectification, correlated NumPy Monte Carlo uncertainty, multi-photo comparison, SQLite persistence (Migration `3`), localhost Canvas workspace (`python -m src.spatial`), and Draft-07 exporter (`src/spatial/exporter.py`). (Module 3 — Implementation Complete & Synthetically Verified `CONDITIONAL FREEZE`; S10 physical mock-scene validation & GitHub CI pending).
 - **Timeline Reconstruction (`src/timeline/`):** Pure-Python deterministic timeline ordering, precision tracking, and conflict preservation. (Module 4 — Complete `CONDITIONAL PASS`).
 - **Case Context & Shared Persistence (`src/persistence/`, `src/case_context/`):** SQLite + managed-asset persistence, versioned notes, hybrid Groq extraction with deterministic validation, Module 2 SQLite bridge, Draft-07 Prompt Builder with 4,000-token budgeting, and 13-option integrated CLI (`python -m src.case_context`). (Module 5 — Complete `CONDITIONAL PASS`).
-- **Report Generation:** Traceable report generation. (Module 6 — Planned).
+- **Report Generation (`src/reporting/`):** Read-only 5-module collector, ReportLab Platypus 10-section PDF composer (`Vera*.ttf`, clickable outline bookmarks, EXIF-safe visuals, confirmed-only `.npz` overlays, proportional metric scale bars), additive Migration `4` (`RPT###.R#` immutable revisions + SHA-256 integrity), CLI (`python -m src.reporting`), and localhost browser preview/download workflow inside `SpatialWorkspaceServer`. (Module 6 — Complete `CONDITIONAL FREEZE`, `22/23` local gates PASS; owner GitHub CI pending).
 - **Application Interface:** Integrated investigator desktop workflow. (Module 8 — Planned).
 
 Modules communicate through defined data contracts (`schemas/case_context.schema.json`) rather than depending directly on one another's internal implementations.
@@ -58,7 +59,8 @@ project/
 │   ├── workflow/          # Module 1 — request/response envelopes, store, adapter (frozen)
 │   ├── yolo/              # Module 2 — SAM 3 detection, post-processing, review, evidence (frozen)
 │   ├── spatial/           # Module 3 — OpenCV planar spatial mapping, uncertainty, Canvas UI, exporter
-│   ├── persistence/       # Shared SQLite + managed binary asset persistence (Phases C0–C9 + Migration 3)
+│   ├── persistence/       # Shared SQLite + managed binary asset persistence (Phases C0–C9 + Migrations 3–4)
+│   ├── reporting/         # Module 6 — Forensic PDF report generation, immutable RPT###.R# revisions, CLI
 │   ├── case_context/      # Module 5 — case context, hybrid extraction, SQLite YOLO bridge, prompt builder, CLI
 │   └── timeline/          # Module 4 — deterministic timeline reconstruction
 │
@@ -72,7 +74,8 @@ project/
 │   ├── YOLO_MODULE_HANDOVER.md
 │   ├── SAM3_MODULE_HANDOVER.md
 │   ├── CASE_CONTEXT_TIMELINE_HANDOVER.md
-│   └── SPATIAL_MAPPING_MODULE_HANDOVER.md
+│   ├── SPATIAL_MAPPING_MODULE_HANDOVER.md
+│   └── REPORT_GENERATION_MODULE_HANDOVER.md
 │
 ├── PLAN.md                # Living operational record
 ├── PROJECT_BRIEF.md       # Active module specification (transitions to Module 3 next)
@@ -88,6 +91,7 @@ The frozen modules maintain verified baselines:
 - **Module 2 (`facebook/sam3` Detection & Evidence Management):** Roboflow Serverless SAM 3 primary backend live-verified (Step R2 complete on `IMG_001`: 2 batches, 82/82 `.npz` masks, zero Matplotlib, Draft-07 + Module 1 Tier A verified; Colab/Kaggle retained as backup), **270** full offline tests passing, and legacy YOLOv8 compatibility preserved. See [docs/SAM3_MODULE_HANDOVER.md](docs/SAM3_MODULE_HANDOVER.md) (and historical [docs/YOLO_MODULE_HANDOVER.md](docs/YOLO_MODULE_HANDOVER.md)).
 - **Shared Persistence, Case Context (Module 5), Timeline (Module 4), Prompt Builder & Integrated CLI (`python -m src.case_context`):** Phases C0–C9 + pre-freeze hardening complete (`13/14` local gates PASS; unconditional freeze pending only owner Git commit/push & GitHub Actions CI): **307** offline tests passing, `13/13` fixtures & refs valid, `10/10` stub eval PASS, and live Groq `openai/gpt-oss-120b` v3 eval **PASS** across all 9 locked thresholds (`0` validator drops, `0.8824` precision, `1.0` recall/categorization/attribution/temporal/ref-validity/uncertainty, `0` leaks) + 2-request shared-limiter E2E verified. See [docs/CASE_CONTEXT_TIMELINE_HANDOVER.md](docs/CASE_CONTEXT_TIMELINE_HANDOVER.md).
 - **Module 3 (OpenCV Planar Spatial Mapping — `python -m src.spatial`):** Phases S0–S9, S11 & Pre-Freeze Pass A/B complete (`29/31` local gates PASS; `CONDITIONAL FREEZE` pending S10 physical mock-scene validation & owner-managed GitHub Actions CI): **349** full offline tests passing (`13/13` fixtures & refs), real Chrome (`159.0.8154.58`) E2E verified (`0` console/page errors), concurrent `BEGIN IMMEDIATE` revision integrity verified, S9 43-scenario sweep (`331.6 ms`), `--mode boundary` (`PASS`, `11` boundary/MC scenarios), & locked synthetic acceptance **`PASS`** (`1.48e-15 m` ideal RMSE, `93.33%` matched uncertainty coverage, `83.33%` separate distorted coverage, `0` hard-invariant violations, all 8 EXIF orientations verified). See [docs/SPATIAL_MAPPING_MODULE_HANDOVER.md](docs/SPATIAL_MAPPING_MODULE_HANDOVER.md).
+- **Module 6 (Forensic PDF Report Generation — `python -m src.reporting` + browser workflow):** Phases R0–R10 complete (`22/23` local gates PASS; `CONDITIONAL FREEZE` pending only Gate 23 — owner-managed GitHub Actions CI): **364** full offline tests passing (`13/13` fixtures & refs), `PyMuPDF` visual audit (`0` blank/clipped/overlapping blocks, `10` PDF outline bookmarks), 12-scenario practical suite + R9.6 benchmarks (`2,257.03 ms` complete 6-page PDF), preserved samples under `reports/samples/`, and real Chrome (`159.0.8154.58`) report E2E (`BROWSER_REPORT_E2E_PASS`, `0` console/page errors). See [docs/REPORT_GENERATION_MODULE_HANDOVER.md](docs/REPORT_GENERATION_MODULE_HANDOVER.md).
 
 ## Development Principles
 
@@ -102,5 +106,5 @@ The frozen modules maintain verified baselines:
 
 ## Current Development Focus
 
-- **Current Status:** Module 1 (`FROZEN & VERIFIED`), Module 2 (`CONDITIONAL PASS`), Shared Persistence / Case Context (Module 5) / Timeline (Module 4) (`CONDITIONAL PASS`), and Module 3 OpenCV Planar Spatial Mapping (`IMPLEMENTATION COMPLETE & SYNTHETICALLY VERIFIED — CONDITIONAL FREEZE`; S10 physical mock-scene validation & owner GitHub Actions CI pending).
-- **Next Active Module:** **Module 6 — Report Generation** (and Phase S10 physical mock-scene validation when owner photos are available).
+- **Current Status:** Module 1 (`FROZEN & VERIFIED`), Module 2 (`CONDITIONAL PASS`), Shared Persistence / Case Context (Module 5) / Timeline (Module 4) (`CONDITIONAL PASS`), Module 3 OpenCV Planar Spatial Mapping (`IMPLEMENTATION COMPLETE & SYNTHETICALLY VERIFIED — CONDITIONAL FREEZE`; S10 physical mock-scene validation & owner GitHub Actions CI pending), and Module 6 Forensic PDF Report Generation (`COMPLETE — CONDITIONAL FREEZE`, `22/23` local gates PASS; owner GitHub Actions CI pending).
+- **Next Active Module:** **Module 8 — Investigator Application Interface** *(and Module 3 Phase S10 physical mock-scene validation when owner photos are available)*.

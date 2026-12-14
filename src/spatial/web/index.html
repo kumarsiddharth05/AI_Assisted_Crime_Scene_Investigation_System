@@ -128,6 +128,32 @@
     <div><strong>Saved Measurements:</strong> <span id="savedMeasurementsText">-</span></div>
   </section>
 
+  <section class="report-panel" id="reportPanel">
+    <div class="report-header">
+      <h2>Investigation Report Generation (Module 6 PDF)</h2>
+      <div class="report-actions">
+        <button id="generateReportBtn">Generate New Report</button>
+        <button id="regenerateReportBtn" disabled>Regenerate Latest Revision</button>
+        <a id="openReportPreviewLink" href="#" target="_blank" rel="noopener" class="report-link hidden">Open PDF</a>
+        <a id="downloadReportLink" href="#" class="report-link hidden">Download PDF</a>
+      </div>
+    </div>
+    <div class="report-options">
+      <label><input type="checkbox" id="rptNotesChk" checked /> Notes</label>
+      <label><input type="checkbox" id="rptContextChk" checked /> Context</label>
+      <label><input type="checkbox" id="rptEvidenceChk" checked /> Evidence</label>
+      <label><input type="checkbox" id="rptVisualsChk" checked /> Visual Figures</label>
+      <label><input type="checkbox" id="rptTimelineChk" checked /> Timeline</label>
+      <label><input type="checkbox" id="rptSpatialChk" checked /> Spatial Maps</label>
+      <label><input type="checkbox" id="rptAnalyticalChk" checked /> Analytical</label>
+      <label><input type="checkbox" id="rptHistChk" /> Historical Analyses</label>
+      <label><input type="checkbox" id="rptUnrevChk" /> Unreviewed Detections Appendix</label>
+      <label title="Mandatory whenever Spatial or Analytical sections are enabled"><input type="checkbox" id="rptDisclosuresChk" checked disabled /> Limitations &amp; Provenance (Locked)</label>
+    </div>
+    <div id="reportList" class="report-list">No reports generated for this case yet.</div>
+    <iframe id="reportPreviewFrame" title="Investigation Report PDF Preview" class="report-preview-frame"></iframe>
+  </section>
+
   <script src="/canvas.js"></script>
   <script src="/workspace.js"></script>
 </body>

@@ -232,6 +232,27 @@ class InvestigationWorkspace:
                                 "error": str(exc),
                             }
                         )
+
+            has_report_revisions = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'report_revisions'"
+            ).fetchone()
+            if has_report_revisions is not None:
+                report_rows = conn.execute(
+                    "SELECT case_id, report_revision_id, pdf_relpath, pdf_sha256 FROM report_revisions WHERE status = 'completed'"
+                ).fetchall()
+                for row in report_rows:
+                    checked_assets += 1
+                    try:
+                        self.assets.verify_asset(row["case_id"], row["pdf_relpath"], row["pdf_sha256"])
+                    except AssetIntegrityError as exc:
+                        asset_failures.append(
+                            {
+                                "type": "report_pdf",
+                                "id": row["report_revision_id"],
+                                "case_id": row["case_id"],
+                                "error": str(exc),
+                            }
+                        )
         finally:
             self.db._release_connection(conn)
 

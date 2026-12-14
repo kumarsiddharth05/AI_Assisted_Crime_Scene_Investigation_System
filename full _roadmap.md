@@ -30,7 +30,7 @@ The objective is to develop the system incrementally while preserving the existi
 | 3 | Spatial Mapping | Implementation Complete & Synthetically Verified (`CONDITIONAL FREEZE` — see `docs/SPATIAL_MAPPING_MODULE_HANDOVER.md`; S10 physical mock-scene validation & GitHub CI pending) |
 | 4 | Timeline Reconstruction | Complete (`CONDITIONAL PASS` — see `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`) |
 | 5 | Case Context and Persistence | Complete (`CONDITIONAL PASS` — see `docs/CASE_CONTEXT_TIMELINE_HANDOVER.md`) |
-| 6 | Report Generation | Planned |
+| 6 | Report Generation | Complete (`CONDITIONAL FREEZE` — see `docs/REPORT_GENERATION_MODULE_HANDOVER.md`) |
 | 8 | Investigator Application Interface | Planned |
 
 Module 7 is not currently defined in the approved architecture. Do not create a Module 7 implementation task without an approved specification.
@@ -627,7 +627,7 @@ Module 2's prototype JSON/JSONL store should be replaceable by the Module 5 pers
 
 # 8. Module 6 — Report Generation
 
-**Status: PLANNED**
+**Status: COMPLETE (`CONDITIONAL FREEZE` — see `docs/REPORT_GENERATION_MODULE_HANDOVER.md`)**
 
 ## 8.1 Objective
 

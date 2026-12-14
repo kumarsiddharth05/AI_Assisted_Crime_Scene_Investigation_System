@@ -24,7 +24,7 @@ from PIL import Image
 from src.case_context import CaseContextService, SQLiteYoloStore
 from src.persistence import InvestigationWorkspace
 from src.persistence.assets import compute_sha256_file
-from src.persistence.exceptions import PersistenceError
+from src.persistence.exceptions import PersistenceError, RecordNotFoundError
 from src.spatial.config import CORNER_LABELS, DEFAULT_RENDER_PX_PER_UNIT
 from src.spatial.coordinates import (
     CanonicalImage,
@@ -755,9 +755,12 @@ class SpatialWorkspaceServer:
         self.workspace = workspace
         self.host = host
         self.default_actor = actor
+        from src.reporting.service import ReportGenerationService
+
         self.ctx_svc = CaseContextService(workspace)
         self.yolo_store = SQLiteYoloStore(workspace)
         self.spatial_svc = SpatialMappingService(workspace)
+        self.report_svc = ReportGenerationService(workspace)
         self._cache = _LRUCache(max_entries=max_cache_entries)
         self._httpd = ThreadingHTTPServer((host, port), self._make_handler())
         self.port = int(self._httpd.server_address[1])
@@ -825,11 +828,21 @@ class SpatialWorkspaceServer:
             def log_message(self, format: str, *args: Any) -> None:
                 return
 
-            def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+            def _send_bytes(
+                self,
+                status: int,
+                content_type: str,
+                body: bytes,
+                *,
+                extra_headers: dict[str, str] | None = None,
+            ) -> None:
                 self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
+                if extra_headers:
+                    for hk, hv in extra_headers.items():
+                        self.send_header(hk, hv)
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -837,15 +850,19 @@ class SpatialWorkspaceServer:
                 self._send_bytes(status, "application/json; charset=utf-8", json.dumps(payload).encode("utf-8"))
 
             def _send_error_from_exc(self, exc: Exception) -> None:
-                if isinstance(exc, (SpatialIntegrityError, YoloIntegrityError)):
+                from src.reporting.exceptions import ReportIntegrityError, ReportingError
+
+                if isinstance(exc, (SpatialIntegrityError, YoloIntegrityError, ReportIntegrityError)):
                     self._send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
                 elif isinstance(exc, RevisionConflictError):
                     self._send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
+                elif isinstance(exc, RecordNotFoundError):
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)})
                 elif isinstance(exc, SpatialPersistenceError):
                     msg = str(exc)
                     status = HTTPStatus.NOT_FOUND if "not found" in msg.lower() else HTTPStatus.BAD_REQUEST
                     self._send_json(status, {"error": msg})
-                elif isinstance(exc, (SpatialError, YoloModuleError, PersistenceError, ValueError, KeyError, TypeError)):
+                elif isinstance(exc, (SpatialError, YoloModuleError, ReportingError, PersistenceError, ValueError, KeyError, TypeError)):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                 else:
                     self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "Internal spatial workspace error."})
@@ -920,6 +937,9 @@ class SpatialWorkspaceServer:
                     return
                 if path == "/styles.css":
                     self._send_bytes(HTTPStatus.OK, "text/css; charset=utf-8", (WEB_DIR / "styles.css").read_bytes())
+                    return
+                if path == "/favicon.ico":
+                    self._send_bytes(HTTPStatus.NO_CONTENT, "image/x-icon", b"")
                     return
                 if path == "/api/health":
                     self._send_json(HTTPStatus.OK, {"status": "ok", "mode": "workspace_s7"})
@@ -1117,6 +1137,51 @@ class SpatialWorkspaceServer:
                         HTTPStatus.OK,
                         {"spatial": sp_diag.to_dict(), "workspace": ws_diag},
                     )
+                    return
+
+                if tail == ["reports"]:
+                    reports_out = []
+                    for rpt in srv.report_svc.list_reports(case_id):
+                        revs_out = []
+                        for rev in rpt.revisions:
+                            rd = rev.to_dict()
+                            rd.pop("snapshot", None)
+                            rd["preview_url"] = f"/api/cases/{case_id}/reports/{rev.report_revision_id}/pdf"
+                            rd["download_url"] = f"/api/cases/{case_id}/reports/{rev.report_revision_id}/pdf?download=1"
+                            revs_out.append(rd)
+                        reports_out.append(
+                            {
+                                "case_id": rpt.case_id,
+                                "report_id": rpt.report_id,
+                                "title": rpt.title,
+                                "current_revision_id": rpt.current_revision_id,
+                                "created_by": rpt.created_by,
+                                "created_at": rpt.created_at,
+                                "updated_at": rpt.updated_at,
+                                "revisions": revs_out,
+                            }
+                        )
+                    self._send_json(HTTPStatus.OK, {"reports": reports_out})
+                    return
+
+                if len(tail) == 3 and tail[0] == "reports" and tail[2] == "pdf":
+                    rev_id = _validate_safe_id(tail[1], "report_revision_id")
+                    pdf_bytes, rev = srv.report_svc.read_report_pdf_bytes(case_id, rev_id)
+                    qs = parse_qs(urlparse(self.path).query)
+                    as_attachment = qs.get("download", ["0"])[0] in ("1", "true", "yes")
+                    disp = "attachment" if as_attachment else "inline"
+                    self._send_bytes(
+                        HTTPStatus.OK,
+                        "application/pdf",
+                        pdf_bytes,
+                        extra_headers={"Content-Disposition": f'{disp}; filename="{rev.report_revision_id}.pdf"'},
+                    )
+                    return
+
+                if len(tail) == 3 and tail[0] == "reports" and tail[2] == "integrity":
+                    rev_id = _validate_safe_id(tail[1], "report_revision_id")
+                    diag = srv.report_svc.verify_report_integrity(case_id, rev_id)
+                    self._send_json(HTTPStatus.OK, diag)
                     return
 
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Endpoint not found."})
@@ -1448,6 +1513,50 @@ class SpatialWorkspaceServer:
                         {
                             "discrepancy": res["discrepancy"].to_dict(),
                             "persisted_record": res["persisted_record"].to_dict() if res["persisted_record"] is not None else None,
+                        },
+                    )
+                    return
+
+                if tail == ["reports", "generate"]:
+                    from src.reporting.config import ReportConfig
+
+                    cfg_raw = body.get("config") if isinstance(body.get("config"), dict) else body
+                    cfg = ReportConfig(
+                        include_executive_summary=bool(cfg_raw.get("include_executive_summary", True)),
+                        include_notes_section=bool(cfg_raw.get("include_notes_section", True)),
+                        include_original_notes_appendix=bool(cfg_raw.get("include_original_notes_appendix", True)),
+                        include_confirmed_context_section=bool(cfg_raw.get("include_confirmed_context_section", True)),
+                        include_evidence_section=bool(cfg_raw.get("include_evidence_section", True)),
+                        include_visual_figures=bool(cfg_raw.get("include_visual_figures", True)),
+                        include_timeline_section=bool(cfg_raw.get("include_timeline_section", True)),
+                        include_spatial_section=bool(cfg_raw.get("include_spatial_section", True)),
+                        include_analytical_section=bool(cfg_raw.get("include_analytical_section", True)),
+                        include_disclosures_section=bool(cfg_raw.get("include_disclosures_section", True)),
+                        include_historical_analyses=bool(cfg_raw.get("include_historical_analyses", False)),
+                        include_unreviewed_detections_appendix=bool(cfg_raw.get("include_unreviewed_detections_appendix", False)),
+                    )
+                    rpt_id = _validate_safe_id(str(body["report_id"]), "report_id") if body.get("report_id") else None
+                    res = srv.report_svc.generate_report(
+                        case_id,
+                        config=cfg,
+                        report_id=rpt_id,
+                        title=str(body["title"]) if body.get("title") else None,
+                        actor=actor,
+                    )
+                    rev_dict = res.revision.to_dict()
+                    rev_dict.pop("snapshot", None)
+                    rev_dict["preview_url"] = f"/api/cases/{case_id}/reports/{res.revision.report_revision_id}/pdf"
+                    rev_dict["download_url"] = f"/api/cases/{case_id}/reports/{res.revision.report_revision_id}/pdf?download=1"
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "report": {
+                                "case_id": res.report.case_id,
+                                "report_id": res.report.report_id,
+                                "title": res.report.title,
+                                "current_revision_id": res.report.current_revision_id,
+                            },
+                            "revision": rev_dict,
                         },
                     )
                     return

@@ -550,6 +550,46 @@ CREATE INDEX idx_spatial_pos_revs_pos ON spatial_position_revisions (case_id, po
 CREATE INDEX idx_spatial_assets_type ON spatial_assets (case_id, asset_type);
 """
 
+_MIGRATION_004_SQL = """
+CREATE TABLE reports (
+    case_id TEXT NOT NULL,
+    report_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    current_revision_id TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, report_id),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE report_revisions (
+    case_id TEXT NOT NULL,
+    report_revision_id TEXT NOT NULL,
+    report_id TEXT NOT NULL,
+    revision_number INTEGER NOT NULL CHECK(revision_number >= 1),
+    template_version TEXT NOT NULL,
+    config_json TEXT NOT NULL,
+    source_fingerprint_sha256 TEXT NOT NULL,
+    snapshot_json TEXT NOT NULL,
+    page_count INTEGER NOT NULL CHECK(page_count >= 1),
+    pdf_relpath TEXT NOT NULL,
+    pdf_sha256 TEXT NOT NULL,
+    pdf_size_bytes INTEGER NOT NULL CHECK(pdf_size_bytes > 0),
+    render_ms REAL NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('completed', 'failed')),
+    error_message TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, report_revision_id),
+    UNIQUE(case_id, report_id, revision_number),
+    UNIQUE(case_id, pdf_relpath),
+    FOREIGN KEY (case_id, report_id) REFERENCES reports(case_id, report_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX idx_report_revisions_report ON report_revisions (case_id, report_id, revision_number);
+"""
+
 CORE_MIGRATIONS: tuple[Migration, ...] = (
     Migration(
         version=1,
@@ -565,5 +605,10 @@ CORE_MIGRATIONS: tuple[Migration, ...] = (
         version=3,
         name="003_spatial_mapping",
         sql=_MIGRATION_003_SQL,
+    ),
+    Migration(
+        version=4,
+        name="004_report_generation",
+        sql=_MIGRATION_004_SQL,
     ),
 )

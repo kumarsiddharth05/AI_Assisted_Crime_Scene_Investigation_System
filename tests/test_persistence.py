@@ -66,8 +66,8 @@ def test_c1_auto_initialization_and_v1_schema(tmp_path: Path) -> None:
     assert fk_on == 1
     assert str(journal_mode).lower() == "wal"
     assert EXPECTED_V1_TABLES.issubset(tables)
-    # Strictly zero premature report tables (spatial tables added via Migration 3)
-    assert not any("report" in t for t in tables)
+    # Spatial tables added via Migration 3; report tables added via Migration 4
+    assert {"reports", "report_revisions"}.issubset(tables)
 
     # Migration 1 (001_initial_schema) alone still contains zero spatial/homography/report tables
     from src.persistence.database import DatabaseManager
